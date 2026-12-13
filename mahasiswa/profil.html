@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Profil | SIPM</title>
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-base="../">
+<div id="app-content">
+
+    <div class="page-head">
+        <div>
+            <h3>Profil Saya</h3>
+            <p class="muted">Perbarui data diri dan password Anda.</p>
+        </div>
+    </div>
+
+    <div class="card form-narrow">
+        <h4>Data Diri</h4>
+        <div id="alert" class="alert" hidden></div>
+
+        <form id="formProfil" novalidate>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="nim">NIM</label>
+                    <input type="text" id="nim" readonly>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" readonly>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="nama">Nama Lengkap *</label>
+                <input type="text" id="nama" required>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="prodi">Program Studi *</label>
+                    <input type="text" id="prodi" required>
+                </div>
+                <div class="form-group">
+                    <label for="no_hp">No. HP</label>
+                    <input type="tel" id="no_hp">
+                </div>
+            </div>
+
+            <h4 class="mt">Ubah Password <span class="muted" style="font-weight:400">(kosongkan jika tidak diubah)</span></h4>
+
+            <div class="form-group">
+                <label for="password_lama">Password Lama</label>
+                <input type="password" id="password_lama" autocomplete="current-password">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="password_baru">Password Baru</label>
+                    <input type="password" id="password_baru" placeholder="Minimal 6 karakter" autocomplete="new-password">
+                </div>
+                <div class="form-group">
+                    <label for="konfirmasi">Konfirmasi Password Baru</label>
+                    <input type="password" id="konfirmasi" autocomplete="new-password">
+                </div>
+            </div>
+
+            <button type="submit" id="btnSimpan" class="btn btn-primary">Simpan Perubahan</button>
+        </form>
+    </div>
+
+</div>
+
+<script src="../assets/js/script.js"></script>
+<script>
+if (initApp({ role: 'mahasiswa', page: 'profil', title: 'Profil' })) {
+  function isiForm(u) {
+    $('#nim').value = u.nim || '';
+    $('#email').value = u.email || '';
+    $('#nama').value = u.nama || '';
+    $('#prodi').value = u.prodi || '';
+    $('#no_hp').value = u.no_hp || '';
+  }
+  isiForm(Session.user);
+
+  (async function () {
+    try { const u = await api('me'); Session.setUser(u); isiForm(u); } catch (err) { toast(err.message, 'error'); }
+  })();
+
+  $('#formProfil').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    hideAlert('#alert');
+    const d = {
+      nama: $('#nama').value.trim(),
+      prodi: $('#prodi').value.trim(),
+      no_hp: $('#no_hp').value.trim(),
+      password_lama: $('#password_lama').value,
+      password_baru: $('#password_baru').value
+    };
+    if (d.nama.length < 3) return showAlert('#alert', 'Nama minimal 3 karakter.');
+    if (d.prodi.length < 2) return showAlert('#alert', 'Program studi wajib diisi.');
+    if (d.no_hp && !/^[0-9+\-\s]{8,16}$/.test(d.no_hp)) return showAlert('#alert', 'Nomor HP tidak valid.');
+    if (d.password_baru) {
+      if (!d.password_lama) return showAlert('#alert', 'Isi password lama untuk mengganti password.');
+      if (d.password_baru.length < 6) return showAlert('#alert', 'Password baru minimal 6 karakter.');
+      if (d.password_baru !== $('#konfirmasi').value) return showAlert('#alert', 'Konfirmasi password baru tidak sama.');
+    }
+
+    const btn = $('#btnSimpan');
+    setLoading(btn, true, 'Menyimpan...');
+    try {
+      const u = await api('updateProfile', d);
+      Session.setUser(u);
+      $('#uName').textContent = u.nama;
+      ['password_lama', 'password_baru', 'konfirmasi'].forEach(function (id) { $('#' + id).value = ''; });
+      toast('Profil berhasil diperbarui.');
+    } catch (err) {
+      showAlert('#alert', err.message);
+    }
+    setLoading(btn, false);
+  });
+}
+</script>
+</body>
+</html>

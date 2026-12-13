@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Admin | SIPM</title>
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-base="../">
+<div id="app-content">
+
+    <div class="page-head">
+        <div>
+            <h3>Ringkasan Pengaduan</h3>
+            <p class="muted">Gambaran umum seluruh pengaduan mahasiswa.</p>
+        </div>
+        <a href="pengaduan.html" class="btn btn-primary">📨 Kelola Pengaduan</a>
+    </div>
+
+    <div class="stat-grid">
+        <div class="stat"><div class="num" id="sTotal">0</div><div class="lbl">Total Pengaduan</div></div>
+        <div class="stat warning"><div class="num" id="sMenunggu">0</div><div class="lbl">Menunggu</div></div>
+        <div class="stat info"><div class="num" id="sDiproses">0</div><div class="lbl">Diproses</div></div>
+        <div class="stat success"><div class="num" id="sSelesai">0</div><div class="lbl">Selesai</div></div>
+        <div class="stat danger"><div class="num" id="sDitolak">0</div><div class="lbl">Ditolak</div></div>
+        <div class="stat"><div class="num" id="sMhs">0</div><div class="lbl">Mahasiswa Terdaftar</div></div>
+    </div>
+
+    <div class="card">
+        <h4>Pengaduan per Kategori</h4>
+        <div id="bars"><p class="empty">Memuat data...</p></div>
+    </div>
+
+    <div class="card">
+        <h4>Pengaduan Terbaru</h4>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Pelapor</th><th>Judul</th><th>Kategori</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="tbody"><tr><td colspan="7" class="empty">Memuat data...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script src="../assets/js/script.js"></script>
+<script>
+if (initApp({ role: 'admin', page: 'dashboard', title: 'Dashboard Admin' })) {
+  (async function () {
+    try {
+      const s = await api('stats');
+      $('#sTotal').textContent = s.total;
+      $('#sMenunggu').textContent = s.per_status.Menunggu;
+      $('#sDiproses').textContent = s.per_status.Diproses;
+      $('#sSelesai').textContent = s.per_status.Selesai;
+      $('#sDitolak').textContent = s.per_status.Ditolak;
+      $('#sMhs').textContent = s.total_mahasiswa;
+
+      const max = Math.max.apply(null, s.per_kategori.map(function (k) { return k.jumlah; }).concat([1]));
+      $('#bars').innerHTML = s.per_kategori.map(function (k) {
+        return '<div class="bar-row"><span class="name">' + esc(k.kategori) + '</span><div class="bar-track"><div class="bar-fill" style="width:' +
+          Math.round(k.jumlah / max * 100) + '%"></div></div><span class="val">' + k.jumlah + '</span></div>';
+      }).join('');
+
+      $('#tbody').innerHTML = s.terbaru.length ? s.terbaru.map(function (x) {
+        return '<tr><td class="nowrap">' + esc(x.id) + '</td><td>' + esc(x.nama) + '<br><span class="muted">' + esc(x.nim) + '</span></td><td>' +
+          esc(x.judul) + '</td><td>' + esc(x.kategori) + '</td><td>' + badge(x.status) + '</td><td class="nowrap">' + fmtDate(x.created_at) +
+          '</td><td><a class="btn btn-outline btn-sm" href="detail_pengaduan.html?id=' + encodeURIComponent(x.id) + '">Detail</a></td></tr>';
+      }).join('') : '<tr><td colspan="7" class="empty">Belum ada pengaduan.</td></tr>';
+    } catch (err) {
+      $('#bars').innerHTML = '<p class="empty">Gagal memuat data.</p>';
+      $('#tbody').innerHTML = '<tr><td colspan="7" class="empty">Gagal memuat data.</td></tr>';
+      toast(err.message, 'error');
+    }
+  })();
+}
+</script>
+</body>
+</html>

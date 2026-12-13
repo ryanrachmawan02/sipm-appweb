@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Riwayat | SIPM</title>
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-base="../">
+<div id="app-content">
+
+    <div class="page-head">
+        <div>
+            <h3>Riwayat Pengaduan</h3>
+            <p class="muted">Semua pengaduan yang pernah Anda kirim.</p>
+        </div>
+        <a href="buat_pengaduan.html" class="btn btn-primary">✍️ Buat Pengaduan</a>
+    </div>
+
+    <div class="card">
+        <div class="filters">
+            <input type="text" id="q" class="input grow" placeholder="Cari judul atau ID...">
+            <select id="fStatus" class="input"></select>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Judul</th><th>Kategori</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="tbody"><tr><td colspan="6" class="empty">Memuat data...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script src="../assets/js/script.js"></script>
+<script>
+if (initApp({ role: 'mahasiswa', page: 'riwayat', title: 'Riwayat Pengaduan' })) {
+  let list = [];
+  fillSelect('#fStatus', STATUS, 'Semua status');
+
+  function render() {
+    const q = $('#q').value.trim().toLowerCase();
+    const st = $('#fStatus').value;
+    const rows = list.filter(function (x) {
+      return (!st || x.status === st) && (!q || x.judul.toLowerCase().indexOf(q) >= 0 || x.id.toLowerCase().indexOf(q) >= 0);
+    });
+    $('#tbody').innerHTML = rows.length ? rows.map(function (x) {
+      return '<tr><td class="nowrap">' + esc(x.id) + '</td><td>' + esc(x.judul) + '</td><td>' + esc(x.kategori) +
+        '</td><td>' + badge(x.status) + '</td><td class="nowrap">' + fmtDate(x.created_at) +
+        '</td><td><button class="btn btn-outline btn-sm" data-id="' + esc(x.id) + '">Detail</button></td></tr>';
+    }).join('') : '<tr><td colspan="6" class="empty">Tidak ada pengaduan.</td></tr>';
+  }
+
+  $('#q').addEventListener('input', render);
+  $('#fStatus').addEventListener('change', render);
+
+  $('#tbody').addEventListener('click', async function (e) {
+    const btn = e.target.closest('button[data-id]');
+    if (!btn) return;
+    try {
+      const r = await api('complaintDetail', { id: btn.dataset.id });
+      openModal('Detail Pengaduan', renderDetail(r.pengaduan, r.tanggapan));
+    } catch (err) { toast(err.message, 'error'); }
+  });
+
+  (async function () {
+    try {
+      list = await api('myComplaints');
+      render();
+    } catch (err) {
+      $('#tbody').innerHTML = '<tr><td colspan="6" class="empty">Gagal memuat data.</td></tr>';
+      toast(err.message, 'error');
+    }
+  })();
+}
+</script>
+</body>
+</html>

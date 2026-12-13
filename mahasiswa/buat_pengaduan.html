@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buat Pengaduan | SIPM</title>
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-base="../">
+<div id="app-content">
+
+    <div class="page-head">
+        <div>
+            <h3>Buat Pengaduan</h3>
+            <p class="muted">Sampaikan keluhan atau masukan Anda dengan jelas.</p>
+        </div>
+    </div>
+
+    <div class="card form-narrow">
+        <div id="alert" class="alert" hidden></div>
+
+        <form id="formPengaduan" novalidate>
+
+            <div class="form-group">
+                <label for="judul">Judul Pengaduan *</label>
+                <input type="text" id="judul" maxlength="150" placeholder="Ringkas masalah Anda" required>
+            </div>
+
+            <div class="form-group">
+                <label for="kategori">Kategori *</label>
+                <select id="kategori" required></select>
+            </div>
+
+            <div class="form-group">
+                <label for="isi">Isi Pengaduan *</label>
+                <textarea id="isi" maxlength="3000" placeholder="Jelaskan pengaduan Anda secara rinci (minimal 10 karakter)" required></textarea>
+                <div class="hint"><span id="counter">0</span> / 3000 karakter</div>
+            </div>
+
+            <div class="form-group">
+                <label for="file">Lampiran (opsional)</label>
+                <input type="file" id="file" accept=".jpg,.jpeg,.png,.pdf">
+                <div class="hint">Format JPG, PNG, atau PDF. Maksimal 2 MB.</div>
+            </div>
+
+            <button type="submit" id="btnKirim" class="btn btn-primary">Kirim Pengaduan</button>
+        </form>
+    </div>
+
+</div>
+
+<script src="../assets/js/script.js"></script>
+<script>
+if (initApp({ role: 'mahasiswa', page: 'buat', title: 'Buat Pengaduan' })) {
+  fillSelect('#kategori', KATEGORI, '-- Pilih kategori --');
+
+  $('#isi').addEventListener('input', function () { $('#counter').textContent = this.value.length; });
+
+  $('#formPengaduan').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    hideAlert('#alert');
+    const judul = $('#judul').value.trim();
+    const kategori = $('#kategori').value;
+    const isi = $('#isi').value.trim();
+    const f = $('#file').files[0];
+
+    if (judul.length < 5) return showAlert('#alert', 'Judul minimal 5 karakter.');
+    if (!kategori) return showAlert('#alert', 'Silakan pilih kategori.');
+    if (isi.length < 10) return showAlert('#alert', 'Isi pengaduan minimal 10 karakter.');
+    if (f) {
+      if (['image/jpeg', 'image/png', 'application/pdf'].indexOf(f.type) < 0) return showAlert('#alert', 'Lampiran harus berformat JPG, PNG, atau PDF.');
+      if (f.size > 2 * 1024 * 1024) return showAlert('#alert', 'Ukuran lampiran maksimal 2 MB.');
+    }
+
+    const btn = $('#btnKirim');
+    setLoading(btn, true, 'Mengirim...');
+    try {
+      const data = { judul: judul, kategori: kategori, isi: isi };
+      if (f) data.file = { type: f.type, data: await fileToBase64(f) };
+      await api('createComplaint', data);
+      toast('Pengaduan berhasil dikirim.');
+      setTimeout(function () { location.href = 'riwayat.html'; }, 900);
+    } catch (err) {
+      showAlert('#alert', err.message);
+      setLoading(btn, false);
+    }
+  });
+}
+</script>
+</body>
+</html>

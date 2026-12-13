@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login | Pengaduan Mahasiswa</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body><div class="login-container">
+
+    <div class="login-card">
+
+        <div class="logo">
+            <span>🎓</span>
+        </div>
+
+        <h1>SIPM</h1>
+
+        <p class="subtitle">
+            Sistem Informasi Pengaduan Mahasiswa
+        </p>
+
+        <div id="alert" class="alert" hidden></div>
+
+        <form id="loginForm" novalidate>
+
+            <div class="form-group">
+                <label for="email">Email</label>
+
+                <input
+                    type="email"
+                    id="email"
+                    placeholder="Masukkan email"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+
+                <input
+                    type="password"
+                    id="password"
+                    placeholder="Masukkan password"
+                    required
+                >
+            </div>
+
+            <button type="submit" id="btnLogin" class="btn btn-primary btn-block">Masuk</button>
+
+        </form>
+
+        <p class="login-footer">
+            Belum mempunyai akun? <a href="register.html">Daftar sekarang</a>
+        </p>
+
+    </div>
+
+</div>
+
+<script src="assets/js/script.js"></script>
+<script>
+redirectIfLoggedIn();
+
+$('#loginForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  hideAlert('#alert');
+  const email = $('#email').value.trim();
+  const password = $('#password').value;
+  if (!email || !password) return showAlert('#alert', 'Email dan password wajib diisi.');
+
+  const btn = $('#btnLogin');
+  setLoading(btn, true, 'Memproses...');
+  try {
+    const r = await api('login', { email: email, password: password }, { auth: false });
+    Session.save(r.token, r.user);
+    location.href = (r.user.role === 'admin' ? 'admin' : 'mahasiswa') + '/dashboard.html';
+  } catch (err) {
+    showAlert('#alert', err.message);
+    setLoading(btn, false);
+  }
+});
+</script>
+</body>
+</html>

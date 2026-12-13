@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Mahasiswa | SIPM</title>
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-base="../">
+<div id="app-content">
+
+    <div class="page-head">
+        <div>
+            <h3>Data Mahasiswa</h3>
+            <p class="muted">Daftar mahasiswa yang terdaftar di sistem.</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="filters">
+            <input type="text" id="q" class="input grow" placeholder="Cari nama, NIM, email, atau prodi...">
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>No</th><th>Nama</th><th>NIM</th><th>Email</th><th>Program Studi</th><th>No. HP</th><th>Pengaduan</th><th>Terdaftar</th></tr>
+                </thead>
+                <tbody id="tbody"><tr><td colspan="8" class="empty">Memuat data...</td></tr></tbody>
+            </table>
+        </div>
+        <p class="hint" id="info"></p>
+    </div>
+
+</div>
+
+<script src="../assets/js/script.js"></script>
+<script>
+if (initApp({ role: 'admin', page: 'mahasiswa', title: 'Data Mahasiswa' })) {
+  let list = [];
+
+  function render() {
+    const q = $('#q').value.trim().toLowerCase();
+    const rows = list.filter(function (x) {
+      return !q || (x.nama + ' ' + x.nim + ' ' + x.email + ' ' + x.prodi).toLowerCase().indexOf(q) >= 0;
+    });
+    $('#tbody').innerHTML = rows.length ? rows.map(function (x, i) {
+      return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.nama) + '</td><td>' + esc(x.nim) + '</td><td>' + esc(x.email) + '</td><td>' +
+        esc(x.prodi) + '</td><td>' + esc(x.no_hp || '-') + '</td><td>' + x.total_pengaduan + '</td><td class="nowrap">' + fmtDate(x.created_at) + '</td></tr>';
+    }).join('') : '<tr><td colspan="8" class="empty">Tidak ada data mahasiswa.</td></tr>';
+    $('#info').textContent = 'Menampilkan ' + rows.length + ' dari ' + list.length + ' mahasiswa.';
+  }
+
+  $('#q').addEventListener('input', render);
+
+  (async function () {
+    try { list = await api('students'); render(); }
+    catch (err) {
+      $('#tbody').innerHTML = '<tr><td colspan="8" class="empty">Gagal memuat data.</td></tr>';
+      toast(err.message, 'error');
+    }
+  })();
+}
+</script>
+</body>
+</html>

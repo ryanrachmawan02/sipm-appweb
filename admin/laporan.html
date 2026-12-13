@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laporan | SIPM</title>
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-base="../">
+<div id="app-content">
+
+    <div class="page-head">
+        <div>
+            <h3>Laporan Pengaduan</h3>
+            <p class="muted">Rekap pengaduan berdasarkan periode dan status.</p>
+        </div>
+        <div class="no-print">
+            <button type="button" class="btn btn-outline" id="btnCsv">⬇️ Ekspor CSV</button>
+            <button type="button" class="btn btn-primary" id="btnPrint">🖨️ Cetak</button>
+        </div>
+    </div>
+
+    <div class="card no-print">
+        <div class="filters">
+            <div>
+                <label for="dari">Dari Tanggal</label>
+                <input type="date" id="dari" class="input">
+            </div>
+            <div>
+                <label for="sampai">Sampai Tanggal</label>
+                <input type="date" id="sampai" class="input">
+            </div>
+            <div>
+                <label for="fStatus">Status</label>
+                <select id="fStatus" class="input"></select>
+            </div>
+            <button type="button" class="btn btn-primary" id="btnTampil">Tampilkan</button>
+        </div>
+    </div>
+
+    <div class="stat-grid">
+        <div class="stat"><div class="num" id="sTotal">0</div><div class="lbl">Total</div></div>
+        <div class="stat warning"><div class="num" id="sMenunggu">0</div><div class="lbl">Menunggu</div></div>
+        <div class="stat info"><div class="num" id="sDiproses">0</div><div class="lbl">Diproses</div></div>
+        <div class="stat success"><div class="num" id="sSelesai">0</div><div class="lbl">Selesai</div></div>
+        <div class="stat danger"><div class="num" id="sDitolak">0</div><div class="lbl">Ditolak</div></div>
+    </div>
+
+    <div class="card">
+        <h4 id="periode">Data Pengaduan</h4>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>No</th><th>ID</th><th>Tanggal</th><th>Pelapor</th><th>NIM</th><th>Judul</th><th>Kategori</th><th>Status</th></tr>
+                </thead>
+                <tbody id="tbody"><tr><td colspan="8" class="empty">Memuat data...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script src="../assets/js/script.js"></script>
+<script>
+if (initApp({ role: 'admin', page: 'laporan', title: 'Laporan' })) {
+  let rows = [];
+  fillSelect('#fStatus', STATUS, 'Semua status');
+
+  const t = todayStr();
+  $('#dari').value = t.slice(0, 8) + '01';
+  $('#sampai').value = t;
+
+  async function tampil() {
+    const dari = $('#dari').value, sampai = $('#sampai').value;
+    if (dari && sampai && dari > sampai) return toast('Tanggal awal tidak boleh melebihi tanggal akhir.', 'error');
+    const btn = $('#btnTampil');
+    setLoading(btn, true, 'Memuat...');
+    try {
+      const r = await api('report', { dari: dari, sampai: sampai, status: $('#fStatus').value });
+      rows = r.rows;
+      $('#sTotal').textContent = r.total;
+      $('#sMenunggu').textContent = r.per_status.Menunggu;
+      $('#sDiproses').textContent = r.per_status.Diproses;
+      $('#sSelesai').textContent = r.per_status.Selesai;
+      $('#sDitolak').textContent = r.per_status.Ditolak;
+      $('#periode').textContent = 'Data Pengaduan (' + (dari ? fmtDate(dari) : 'awal') + ' - ' + (sampai ? fmtDate(sampai) : 'sekarang') + ')';
+      $('#tbody').innerHTML = rows.length ? rows.map(function (x, i) {
+        return '<tr><td>' + (i + 1) + '</td><td class="nowrap">' + esc(x.id) + '</td><td class="nowrap">' + fmtDate(x.created_at) + '</td><td>' +
+          esc(x.nama) + '</td><td>' + esc(x.nim) + '</td><td>' + esc(x.judul) + '</td><td>' + esc(x.kategori) + '</td><td>' + badge(x.status) + '</td></tr>';
+      }).join('') : '<tr><td colspan="8" class="empty">Tidak ada data pada periode ini.</td></tr>';
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+    setLoading(btn, false);
+  }
+
+  function csvCell(v) {
+    let s = String(v == null ? '' : v);
+    if (/^[=+\-@]/.test(s)) s = "'" + s; // cegah formula injection di Excel
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+
+  $('#btnTampil').addEventListener('click', tampil);
+  $('#btnPrint').addEventListener('click', function () { window.print(); });
+  $('#btnCsv').addEventListener('click', function () {
+    if (!rows.length) return toast('Tidak ada data untuk diekspor.', 'error');
+    const head = ['ID', 'Tanggal', 'Nama', 'NIM', 'Judul', 'Kategori', 'Isi', 'Status', 'Lampiran'];
+    const lines = [head.map(csvCell).join(',')].concat(rows.map(function (x) {
+      return [x.id, x.created_at, x.nama, x.nim, x.judul, x.kategori, x.isi, x.status, x.lampiran].map(csvCell).join(',');
+    }));
+    const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'laporan_pengaduan_' + todayStr() + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+
+  tampil();
+}
+</script>
+</body>
+</html>

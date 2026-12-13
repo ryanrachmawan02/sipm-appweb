@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pengaduan | SIPM</title>
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-base="../">
+<div id="app-content">
+
+    <div class="page-head">
+        <div>
+            <h3>Daftar Pengaduan</h3>
+            <p class="muted">Tinjau, tanggapi, dan ubah status pengaduan.</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="filters">
+            <input type="text" id="q" class="input grow" placeholder="Cari judul, nama, NIM, atau ID...">
+            <select id="fStatus" class="input"></select>
+            <select id="fKategori" class="input"></select>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Pelapor</th><th>Judul</th><th>Kategori</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr>
+                </thead>
+                <tbody id="tbody"><tr><td colspan="7" class="empty">Memuat data...</td></tr></tbody>
+            </table>
+        </div>
+        <p class="hint" id="info"></p>
+    </div>
+
+</div>
+
+<script src="../assets/js/script.js"></script>
+<script>
+if (initApp({ role: 'admin', page: 'pengaduan', title: 'Pengaduan' })) {
+  let list = [];
+  fillSelect('#fStatus', STATUS, 'Semua status');
+  fillSelect('#fKategori', KATEGORI, 'Semua kategori');
+
+  function render() {
+    const q = $('#q').value.trim().toLowerCase();
+    const st = $('#fStatus').value, kt = $('#fKategori').value;
+    const rows = list.filter(function (x) {
+      const hay = (x.judul + ' ' + x.nama + ' ' + x.nim + ' ' + x.id).toLowerCase();
+      return (!st || x.status === st) && (!kt || x.kategori === kt) && (!q || hay.indexOf(q) >= 0);
+    });
+    $('#tbody').innerHTML = rows.length ? rows.map(function (x) {
+      return '<tr><td class="nowrap">' + esc(x.id) + '</td><td>' + esc(x.nama) + '<br><span class="muted">' + esc(x.nim) + '</span></td><td>' +
+        esc(x.judul) + '</td><td>' + esc(x.kategori) + '</td><td>' + badge(x.status) + '</td><td class="nowrap">' + fmtDate(x.created_at) +
+        '</td><td><a class="btn btn-outline btn-sm" href="detail_pengaduan.html?id=' + encodeURIComponent(x.id) + '">Detail</a></td></tr>';
+    }).join('') : '<tr><td colspan="7" class="empty">Tidak ada pengaduan.</td></tr>';
+    $('#info').textContent = 'Menampilkan ' + rows.length + ' dari ' + list.length + ' pengaduan.';
+  }
+
+  ['#q'].forEach(function (s) { $(s).addEventListener('input', render); });
+  ['#fStatus', '#fKategori'].forEach(function (s) { $(s).addEventListener('change', render); });
+
+  (async function () {
+    try { list = await api('allComplaints'); render(); }
+    catch (err) {
+      $('#tbody').innerHTML = '<tr><td colspan="7" class="empty">Gagal memuat data.</td></tr>';
+      toast(err.message, 'error');
+    }
+  })();
+}
+</script>
+</body>
+</html>
