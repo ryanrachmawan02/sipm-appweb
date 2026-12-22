@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daftar | Pengaduan Mahasiswa</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body><div class="login-container">
+
+    <div class="login-card register-card">
+
+        <div class="logo">
+            <span>🎓</span>
+        </div>
+
+        <h1>SIPM</h1>
+
+        <p class="subtitle">
+            Buat akun mahasiswa baru
+        </p>
+
+        <div id="alert" class="alert" hidden></div>
+
+        <form id="registerForm" novalidate>
+
+            <div class="form-group">
+                <label for="nama">Nama Lengkap *</label>
+                <input type="text" id="nama" placeholder="Masukkan nama lengkap" required>
+            </div>
+
+            <div class="form-group">
+                <label for="nim">NIM *</label>
+                <input type="text" id="nim" inputmode="numeric" placeholder="Masukkan NIM" required>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email *</label>
+                <input type="email" id="email" placeholder="Masukkan email" required>
+            </div>
+
+            <div class="form-group">
+                <label for="prodi">Program Studi *</label>
+                <input type="text" id="prodi" placeholder="Contoh: Teknik Informatika" required>
+            </div>
+
+            <div class="form-group">
+                <label for="no_hp">No. HP</label>
+                <input type="tel" id="no_hp" placeholder="Contoh: 081234567890">
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password *</label>
+                <input type="password" id="password" placeholder="Minimal 6 karakter" required>
+            </div>
+
+            <div class="form-group">
+                <label for="konfirmasi">Konfirmasi Password *</label>
+                <input type="password" id="konfirmasi" placeholder="Ulangi password" required>
+            </div>
+
+            <button type="submit" id="btnRegister" class="btn btn-primary btn-block">Daftar</button>
+
+        </form>
+
+        <p class="login-footer">
+            Sudah punya akun? <a href="login.html">Masuk</a>
+        </p>
+
+    </div>
+
+</div>
+
+<script src="assets/js/script.js"></script>
+<script>
+redirectIfLoggedIn();
+
+$('#registerForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  hideAlert('#alert');
+  const d = {
+    nama: $('#nama').value.trim(),
+    nim: $('#nim').value.trim(),
+    email: $('#email').value.trim(),
+    prodi: $('#prodi').value.trim(),
+    no_hp: $('#no_hp').value.trim(),
+    password: $('#password').value
+  };
+  const konfirmasi = $('#konfirmasi').value;
+
+  if (!d.nama || !d.nim || !d.email || !d.prodi || !d.password) return showAlert('#alert', 'Semua kolom bertanda * wajib diisi.');
+  if (d.nama.length < 3) return showAlert('#alert', 'Nama minimal 3 karakter.');
+  if (!/^\d{5,20}$/.test(d.nim)) return showAlert('#alert', 'NIM harus berupa angka (5-20 digit).');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) return showAlert('#alert', 'Format email tidak valid.');
+  if (d.no_hp && !/^[0-9+\-\s]{8,16}$/.test(d.no_hp)) return showAlert('#alert', 'Nomor HP tidak valid.');
+  if (d.password.length < 6) return showAlert('#alert', 'Password minimal 6 karakter.');
+  if (d.password !== konfirmasi) return showAlert('#alert', 'Konfirmasi password tidak sama.');
+
+  const btn = $('#btnRegister');
+  setLoading(btn, true, 'Mendaftarkan...');
+  try {
+    await api('register', d, { auth: false });
+    showAlert('#alert', 'Pendaftaran berhasil! Mengalihkan ke halaman login...', 'success');
+    setTimeout(function () { location.href = 'login.html'; }, 1500);
+  } catch (err) {
+    showAlert('#alert', err.message);
+    setLoading(btn, false);
+  }
+});
+</script>
+</body>
+</html>
