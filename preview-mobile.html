@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pratinjau Tampilan Ponsel — SIPM</title>
+<style>
+  :root {
+    --bg: #eef1f6; --panel: #ffffff; --ink: #1d2433; --muted: #5b6577;
+    --line: #d9dfe9; --primary: #2563eb; --primary-ink: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    display: flex; flex-direction: column;
+  }
+  .toolbar {
+    background: var(--panel); border-bottom: 1px solid var(--line);
+    padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center;
+  }
+  .toolbar label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  select, input[type="text"], button {
+    font: inherit; font-size: 13px; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 7px 10px;
+  }
+  input[type="text"] { width: 230px; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--primary); }
+  button.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+  .sep { width: 1px; height: 24px; background: var(--line); }
+  .quick { display: flex; flex-wrap: wrap; gap: 6px; }
+  .quick button { padding: 5px 9px; font-size: 12px; }
+  .stage {
+    flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; padding: 12px;
+  }
+  .scaler { transform-origin: center center; }
+  .phone {
+    background: #14171f; border-radius: 46px; padding: 14px;
+    box-shadow: 0 24px 60px rgba(20, 30, 60, .28), inset 0 0 0 2px #2b3140;
+    position: relative;
+  }
+  .phone.tablet { border-radius: 30px; padding: 18px; }
+  .phone .notch {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    width: 110px; height: 24px; background: #14171f; border-radius: 0 0 16px 16px; z-index: 2;
+  }
+  .phone.tablet .notch { display: none; }
+  .screen { background: #fff; border-radius: 34px; overflow: hidden; }
+  .phone.tablet .screen { border-radius: 14px; }
+  iframe { display: block; border: 0; background: #fff; }
+  .info { font-size: 12px; color: var(--muted); margin-left: auto; }
+  .hint {
+    background: #fff8e6; border-bottom: 1px solid #f0dca0; color: #6b5200;
+    font-size: 12.5px; padding: 8px 14px; display: none;
+  }
+  .hint.show { display: block; }
+</style>
+</head>
+<body>
+
+<div class="hint" id="hint">
+  Halaman ini dibuka lewat <b>file://</b>. Sesi login tidak berfungsi dengan benar di mode ini.
+  Buka lewat <b>Live Server</b> (klik kanan berkas ini di VS Code → <i>Open with Live Server</i>).
+</div>
+
+<div class="toolbar">
+  <label>Perangkat
+    <select id="device"></select>
+  </label>
+  <button id="rotate" title="Putar layar">↻ Putar</button>
+  <label><input type="checkbox" id="fit" checked> Sesuaikan layar</label>
+  <span class="sep"></span>
+  <label>Halaman
+    <input type="text" id="url" value="login.html" spellcheck="false">
+  </label>
+  <button id="go" class="primary">Buka</button>
+  <button id="reload">Muat ulang</button>
+  <span class="sep"></span>
+  <div class="quick" id="quick"></div>
+  <span class="info" id="info"></span>
+</div>
+
+<div class="stage" id="stage">
+  <div class="scaler" id="scaler">
+    <div class="phone" id="phone">
+      <div class="notch"></div>
+      <div class="screen" id="screen">
+        <iframe id="frame" title="Pratinjau SIPM"></iframe>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var DEVICES = [
+    { name: 'iPhone SE', w: 375, h: 667 },
+    { name: 'iPhone 14', w: 390, h: 844 },
+    { name: 'Pixel 7', w: 412, h: 915 },
+    { name: 'Galaxy S (360)', w: 360, h: 800 },
+    { name: 'iPad mini', w: 768, h: 1024, tablet: true }
+  ];
+  var QUICK = [
+    ['Login', 'login.html'],
+    ['Daftar', 'register.html'],
+    ['Dashboard Mahasiswa', 'mahasiswa/dashboard.html'],
+    ['Buat Pengaduan', 'mahasiswa/buat_pengaduan.html'],
+    ['Riwayat', 'mahasiswa/riwayat.html'],
+    ['Profil', 'mahasiswa/profil.html'],
+    ['Dashboard Admin', 'admin/dashboard.html'],
+    ['Pengaduan', 'admin/pengaduan.html'],
+    ['Laporan', 'admin/laporan.html']
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var sel = $('device'), frame = $('frame'), phone = $('phone'), scaler = $('scaler'),
+      stage = $('stage'), screen = $('screen'), urlInput = $('url'), info = $('info');
+  var state = { device: 1, landscape: false, url: 'login.html', fit: true };
+
+  function load() {
+    try { var s = JSON.parse(localStorage.getItem('sipm_preview') || '{}'); for (var k in s) state[k] = s[k]; } catch (e) {}
+  }
+  function save() { try { localStorage.setItem('sipm_preview', JSON.stringify(state)); } catch (e) {} }
+
+  DEVICES.forEach(function (d, i) {
+    var o = document.createElement('option');
+    o.value = i; o.textContent = d.name + ' (' + d.w + '×' + d.h + ')';
+    sel.appendChild(o);
+  });
+  QUICK.forEach(function (q) {
+    var b = document.createElement('button');
+    b.textContent = q[0];
+    b.onclick = function () { open(q[1]); };
+    $('quick').appendChild(b);
+  });
+
+  function open(u) {
+    state.url = u; urlInput.value = u; save();
+    frame.src = u;
+  }
+
+  function layout() {
+    var d = DEVICES[state.device] || DEVICES[1];
+    var w = state.landscape ? d.h : d.w, h = state.landscape ? d.w : d.h;
+    frame.style.width = w + 'px'; frame.style.height = h + 'px';
+    phone.className = 'phone' + (d.tablet ? ' tablet' : '');
+    info.textContent = w + ' × ' + h + ' px';
+    var pad = d.tablet ? 36 : 28;
+    var fullW = w + pad, fullH = h + pad;
+    var k = 1;
+    if (state.fit) {
+      k = Math.min(1, (stage.clientWidth - 24) / fullW, (stage.clientHeight - 24) / fullH);
+    }
+    scaler.style.transform = 'scale(' + k + ')';
+    scaler.style.width = fullW + 'px'; scaler.style.height = fullH + 'px';
+  }
+
+  sel.onchange = function () { state.device = +sel.value; save(); layout(); };
+  $('rotate').onclick = function () { state.landscape = !state.landscape; save(); layout(); };
+  $('fit').onchange = function () { state.fit = this.checked; save(); layout(); };
+  $('go').onclick = function () { open(urlInput.value.trim() || 'login.html'); };
+  urlInput.onkeydown = function (e) { if (e.key === 'Enter') $('go').click(); };
+  $('reload').onclick = function () { try { frame.contentWindow.location.reload(); } catch (e) { frame.src = frame.src; } };
+  window.addEventListener('resize', layout);
+
+  load();
+  sel.value = state.device; $('fit').checked = state.fit;
+  if (location.protocol === 'file:') $('hint').classList.add('show');
+  layout();
+  open(state.url);
+})();
+</script>
+</body>
+</html>
